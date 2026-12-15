@@ -1,0 +1,4 @@
+interface:
+  display_name: "AgyPlot (EditaPlot for Antigravity)"
+  short_description: "丢入表格或点选 45 张实机示例图，在 Antigravity 中驱动本机 Origin 生成可编辑科研图"
+  default_prompt: "请使用 AgyPlot 检查本机环境并只读分析我提供的数据，推荐合适图形（若我未指定图型可先生成 45 图选择器）；先让我确认一句科学目的和列元素清单。确认后冻结方案，通过本机 Origin Automation 绘制并验证可编辑科研图（OPJU/PNG/PDF/TIF）。若因 Antigravity / Codex 沙箱（AppContainer）上下文停止，请只针对该条精确的 origin-smoke 或 render 命令发起受限的本地执行申请（BypassSandbox: true），获批后重跑；审批不保证通过。不要让我复制 PowerShell、使用管理员权限或修改 DCOM/注册表。"

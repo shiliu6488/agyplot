@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.py text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.toml text eol=lf
+*.html text eol=lf
+*.ps1 text eol=lf
+# cmd.exe mis-parses labels/goto in LF-only batch files; store launchers with CRLF bytes.
+*.cmd -text
+*.bat -text
+
+*.png binary
+*.ico binary

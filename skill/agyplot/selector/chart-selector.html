@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgyPlot · Origin 45 路线科研图表选择器</title>
+  <style>
+    :root {
+      --ag-bg: var(--background, #f6f8fb);
+      --ag-card: var(--card, #ffffff);
+      --ag-fg: var(--foreground, #0f172a);
+      --ag-muted: var(--muted-foreground, #475569);
+      --ag-border: var(--border, #dbe2ea);
+      --ag-primary: var(--primary, #1d4ed8);
+      --ag-primary-fg: var(--primary-foreground, #ffffff);
+      --ag-accent-bg: rgba(29, 78, 216, 0.08);
+      --ag-ok: #0f766e;
+      --ag-warn-bg: rgba(217, 119, 6, 0.1);
+      --ag-warn-fg: #b45309;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ag-bg: var(--background, #0f141c);
+        --ag-card: var(--card, #171f2c);
+        --ag-fg: var(--foreground, #e5ecf6);
+        --ag-muted: var(--muted-foreground, #94a3b8);
+        --ag-border: var(--border, #293548);
+        --ag-primary: var(--primary, #3b82f6);
+        --ag-primary-fg: var(--primary-foreground, #ffffff);
+        --ag-accent-bg: rgba(59, 130, 246, 0.16);
+        --ag-ok: #14b8a6;
+        --ag-warn-bg: rgba(245, 158, 11, 0.16);
+        --ag-warn-fg: #fbbf24;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--ag-bg);
+      color: var(--ag-fg);
+      font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--ag-card);
+      border-bottom: 1px solid var(--ag-border);
+      padding: 14px 20px;
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 12px; color: var(--ag-muted); margin-top: 2px; }
+    .search-wrap { display: flex; align-items: center; gap: 10px; flex: 1; max-width: 420px; }
+    .search-input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--ag-border);
+      border-radius: 8px;
+      background: var(--ag-bg);
+      color: var(--ag-fg);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--ag-primary); }
+    .tabs {
+      max-width: 1440px;
+      margin: 10px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      padding: 5px 11px;
+      border: 1px solid var(--ag-border);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ag-muted);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--ag-primary); color: var(--ag-fg); }
+    .tab-btn.active {
+      background: var(--ag-primary);
+      border-color: var(--ag-primary);
+      color: var(--ag-primary-fg);
+      font-weight: 600;
+    }
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--ag-card);
+      border: 1.5px solid var(--ag-border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--ag-primary);
+    }
+    .card.selected {
+      border-color: var(--ag-primary);
+      box-shadow: 0 0 0 3px var(--ag-accent-bg);
+    }
+    .thumb-box {
+      background: #ffffff;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border-bottom: 1px solid var(--ag-border);
+      overflow: hidden;
+    }
+    .thumb-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .card-body { padding: 10px 12px 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .card-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--ag-accent-bg);
+      color: var(--ag-primary);
+      font-weight: 600;
+    }
+    .card-title { font-size: 13.5px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
+    .card-sub { font-size: 11.5px; color: var(--ag-muted); line-height: 1.4; }
+    .inspector {
+      position: sticky;
+      top: 116px;
+      background: var(--ag-card);
+      border: 1px solid var(--ag-border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      max-height: calc(100vh - 136px);
+      overflow-y: auto;
+    }
+    .preview-large {
+      background: #ffffff;
+      border: 1px solid var(--ag-border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      max-height: 240px;
+    }
+    .preview-large img { max-width: 100%; max-height: 216px; object-fit: contain; }
+    .sec-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ag-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+    .code-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--ag-bg);
+      border: 1px solid var(--ag-border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      word-break: break-all;
+      line-height: 1.45;
+    }
+    .boundary-box {
+      background: var(--ag-warn-bg);
+      color: var(--ag-warn-fg);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    select, textarea {
+      width: 100%;
+      border: 1px solid var(--ag-border);
+      border-radius: 8px;
+      background: var(--ag-bg);
+      color: var(--ag-fg);
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 58px; }
+    .prompt-box {
+      font-size: 12px;
+      background: var(--ag-bg);
+      border: 1px solid var(--ag-border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-primary, .btn-secondary {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: opacity 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--ag-primary);
+      color: var(--ag-primary-fg);
+    }
+    .btn-secondary {
+      background: transparent;
+      border-color: var(--ag-border);
+      color: var(--ag-fg);
+    }
+    .btn-primary:hover, .btn-secondary:hover { opacity: 0.9; }
+    .status-msg {
+      font-size: 12px;
+      color: var(--ag-ok);
+      font-weight: 600;
+      min-height: 18px;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--ag-muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>AgyPlot · Origin 45 路线科研图表选择器</h1>
+        <p>点选一张由真机 Origin 渲染的示例图，右侧即显示所需数据列与科学边界，一键回传或复制给 Antigravity</p>
+      </div>
+      <div class="search-wrap">
+        <input id="searchInput" class="search-input" type="search" placeholder="搜索图型、学科或列名（如 XPS、SHAP、箱线、ROC、FLIM）…" />
+      </div>
+    </div>
+    <div id="categoryTabs" class="tabs"></div>
+  </header>
+
+  <main class="workspace">
+    <section id="chartGrid" class="grid"></section>
+    <aside id="inspectorPanel" class="inspector"></aside>
+  </main>
+
+  <script>
+    const PORTS = [17864, 17865, 17866];
+    const INLINE_GALLERY = window.__AGYPLOT_INLINE_GALLERY__ || null;
+
+    const PALETTES = {
+      qualitative: [
+        { id: "", label: "使用模板默认科研配色" },
+        { id: "ocean_coral", label: "海蓝珊瑚 (ocean_coral · 通用对比)" },
+        { id: "ink_vermilion", label: "墨青朱砂 (ink_vermilion · 高对比)" },
+        { id: "pine_amber", label: "松绿琥珀 (pine_amber · 色觉友好)" },
+        { id: "slate_teal", label: "岩灰青碧 (slate_teal · 稳重期刊风)" },
+        { id: "plum_sage", label: "梅紫鼠尾草 (plum_sage · 柔和分组)" },
+        { id: "cobalt_ochre", label: "钴蓝赭石 (cobalt_ochre · 材料电化学)" }
+      ],
+      sequential: [
+        { id: "", label: "使用模板默认连续渐变" },
+        { id: "deep_sea_gold", label: "深海流金 (deep_sea_gold · 顺序渐变)" },
+        { id: "mist_indigo", label: "雾蓝靛青 (mist_indigo · 顺序渐变)" }
+      ],
+      accent: [
+        { id: "", label: "使用模板默认主次强调色" },
+        { id: "slate_vermilion_accent", label: "岩灰朱砂强调 (slate_vermilion_accent)" },
+        { id: "navy_amber_accent", label: "深蓝琥珀强调 (navy_amber_accent)" }
+      ],
+      semantic: [
+        { id: "", label: "保持该路线的语义专属配色（不可随意替换）" }
+      ]
+    };
+
+    const ROUTES = [
+      { id: "xps-fit", tid: "xps", cat: "材料与光谱", title: "XPS 峰拟合谱图", cols: "结合能 (eV), 强度, 背景, 拟合包络, 分峰一..N, [残差]", bound: "高结合能到低结合能反向横轴；只绘制已提供的背景、包络与分峰列，不自动寻峰或拟合。", pmode: "qualitative" },
+      { id: "xps-comparison", tid: "xps_compare", cat: "材料与光谱", title: "XPS 多样品谱线对比", cols: "Binding Energy (eV), Spectrum A, Spectrum B, ...", bound: "多样品原始或归一化谱线对比，不将多条样品谱误当作同一谱的分峰组分。", pmode: "semantic" },
+      { id: "xrd-multi", tid: "xrd", cat: "材料与光谱", title: "XRD 多谱线 / GSAS 精修对比", cols: "2Theta (deg), Intensity A, [Intensity B ...] 或 GSAS Observed/Calculated/Background/Diff", bound: "支持常规多谱线堆叠对比与 GSAS/GSAS-II Rietveld 精修结果；不自动做物相检索或二次偏移精修差值。", pmode: "qualitative" },
+      { id: "xas-profiles", tid: "xas", cat: "材料与光谱", title: "XAS 吸收谱对比", cols: "Energy (eV), Sample A Absorption, [Sample B ...]", bound: "保持原始能量与吸收信号，不自动做背景扣除或边前/边后归一化。", pmode: "qualitative" },
+      { id: "ftir-temperature-series", tid: "ftir", cat: "材料与光谱", title: "FTIR 红外光谱对比", cols: "Wavenumber (cm^-1), Sample A Transmittance (%), Sample B ...", bound: "保留波数方向与透过率/吸光度原值，不自动平滑或扣基线。", pmode: "semantic" },
+      { id: "nmr-comparison", tid: "nmr", cat: "材料与光谱", title: "NMR 核磁共振谱对比", cols: "Chemical Shift (ppm), Sample A Intensity, Sample B ...", bound: "化学位移轴按核磁惯例从高到低展示，不自动积分或标峰。", pmode: "semantic" },
+      { id: "dsc-multi", tid: "dsc", cat: "材料与光谱", title: "DSC 差示扫描量热曲线", cols: "Temperature (°C), Sample A Heat Flow (W/g), Sample B ...", bound: "须确认放热/吸热方向（Exo up/down），不自动求玻璃化转变温度或焓变积分。", pmode: "semantic" },
+      { id: "pl-trpl", tid: "pl", cat: "材料与光谱", title: "PL 稳态发光 / TRPL 衰减谱", cols: "Wavelength (nm) 或 Time (ns), Sample A PL, [Sample A Fit ...]", bound: "若需展示拟合衰减曲线须由上游提供拟合列，不自动做指数寿命拟合。", pmode: "qualitative" },
+      { id: "uv-vis-tauc", tid: "uv_vis", cat: "材料与光谱", title: "UV–Vis 吸收谱与可选 Tauc 插图", cols: "Wavelength (nm), Absorbance, [Photon energy (eV), Tauc value, Tauc fit, Band gap (eV)]", bound: "仅在数据表显式提供预计算 Tauc 线性拟合与带隙列时绘制插图，不自动估算带隙。", pmode: "qualitative" },
+
+      { id: "eis-nyquist", tid: "eis", cat: "电化学与三维", title: "EIS Nyquist 交流阻抗谱", cols: "Zreal (ohm), -Zimag (ohm), [多样品成对或长表]", bound: "锁定实部与负虚部物理等比例坐标（1:1），不自动做等效电路拟合。", pmode: "qualitative" },
+      { id: "cv-cycles", tid: "cv", cat: "电化学与三维", title: "CV 循环伏安曲线", cols: "Potential (V), Current density (mA cm^-2) [支持多圈/多样品]", bound: "按源表顺序保留完整闭合循环轨迹，不重排电位点、不自动积分算比容量。", pmode: "qualitative" },
+      { id: "lsv-multi", tid: "lsv", cat: "电化学与三维", title: "LSV 线性扫描伏安曲线", cols: "Potential (V), Sample A Current density, [Sample B ...]", bound: "忠实绘制极化曲线，不自动读取过电位或拟合 Tafel 斜率。", pmode: "qualitative" },
+      { id: "trajectory3d", tid: "trajectory3d", cat: "电化学与三维", title: "三维多条件 Nyquist 轨迹", cols: "Zreal (Ohm), Condition Position (带真实单位), -Zimag (Ohm), Series", bound: "要求第三轴具备真实物理测量含义与单位（拒绝装饰性 3D）；主机需通过 OpenGL 3D smoke 检查。", pmode: "qualitative" },
+      { id: "density-ridgeline3d", tid: "density_ridgeline3d", cat: "电化学与三维", title: "三维双密度脊线与基线焦点", cols: "Condition ID, Condition Position (unit), Density X (unit), Solid Density, Dashed Density, Focal X", bound: "接受 2–6 个条件的预计算实/虚线双密度与每组唯一基线焦点 Focal X，不自动算 KDE 或峰值。", pmode: "qualitative" },
+
+      { id: "bar-error-groups", tid: "bar", cat: "通用统计与组成", title: "分组柱状图（支持 SD / SEM 误差棒）", cols: "类别, 系列一, [系列一_SD], [系列二, 系列二_SD ...]", bound: "须明确误差列代表 SD、SEM 还是 CI；不从汇总均值凭空编造误差棒，不自动标显著性星号。", pmode: "qualitative" },
+      { id: "horizontal-long-labels", tid: "horizontal_bar", cat: "通用统计与组成", title: "长标签横向条形图", cols: "Category, Series A, [Series B ...]", bound: "适合长分类名称或指标排行对比，完整保留标签文本不截断。", pmode: "qualitative" },
+      { id: "stacked-composition", tid: "stacked_bar", cat: "通用统计与组成", title: "绝对值堆叠柱状图", cols: "Category, Part A, Part B, [Part C ...]", bound: "各组分须为非负可加和同单位量，保留绝对总量差异。", pmode: "qualitative" },
+      { id: "percent-composition", tid: "percent_stacked_bar", cat: "通用统计与组成", title: "百分比堆叠组成图（100%）", cols: "类别, 组分 A, 组分 B, [组分 C ...]", bound: "展示各组内部构成占比，确认分母口径后再做百分比显示转换。", pmode: "qualitative" },
+      { id: "pie-five-parts", tid: "pie", cat: "通用统计与组成", title: "少类别组成饼图", cols: "Category, Value（建议 2–6 个非负互斥类别）", bound: "仅适用于单一整体少类别份额展示；多组对比优先选百分比堆叠或柱状图。", pmode: "qualitative" },
+      { id: "sankey-flow", tid: "sankey", cat: "通用统计与组成", title: "多阶段桑基流向图", cols: "来源 (Source), 目标 (Target), 流量 (Value > 0)", bound: "保留非负有向权重流向，不自动合并低权重节点。", pmode: "qualitative" },
+      { id: "circular-network", tid: "circular_network", cat: "通用统计与组成", title: "多阶段环形有向加权网络图", cols: "Panel, Source, Target, Weight, [Sign, SourceGroup, TargetGroup, EdgeLabel]", bound: "支持分阶段对比节点间有向正负加权关联，不自动阈值删边。", pmode: "qualitative" },
+      { id: "scatter-dense", tid: "scatter", cat: "通用统计与组成", title: "多组散点关系图（含 PCA/UMAP 坐标）", cols: "自变量 X, 响应一 Y1, [响应二 Y2 ...] 或预计算降维坐标", bound: "完整保留全部散点观测；不自动删除离群点、不替原始矩阵跑 PCA/t-SNE/UMAP 降维。", pmode: "accent" },
+      { id: "bubble-indexed-size", tid: "bubble", cat: "通用统计与组成", title: "大小编码气泡关系图", cols: "X (如 Exposure), Y (如 Response), Size (如 Sample size)", bound: "气泡面积编码第三维正数值（如样本量或丰度），不接受负尺寸。", pmode: "qualitative" },
+      { id: "line-error", tid: "line_error", cat: "通用统计与组成", title: "带 SD / SEM 误差棒的折线趋势图", cols: "时间/条件 X, 系列一, 系列一_SD, [系列二, 系列二_SD ...]", bound: "仅绘制源表显式提供的对称/成对误差列，须确认误差口径。", pmode: "qualitative" },
+      { id: "trend-progression", tid: "trend", cat: "通用统计与组成", title: "多系列连续趋势折线图", cols: "Step / Time / X, Series A, [Series B ...]", bound: "按顺序配对连接实测点，不自动做样条平滑或回归外推。", pmode: "sequential" },
+      { id: "radar-multimetric", tid: "radar", cat: "通用统计与组成", title: "多指标综合雷达图", cols: "Metric (指标名), Object A, Object B, ...", bound: "各指标须具有同量纲或已在上游完成标准化，绘图层不擅自归一化。", pmode: "qualitative" },
+
+      { id: "medical-grouped-box", tid: "grouped_box", cat: "分布、效应与矩阵", title: "分组箱线图叠加原始观测点", cols: "Condition A | Group 1, Condition A | Group 2, Condition B | Group 1 ...", bound: "双层分组列名使用 | 分隔；同时展示分位数箱体与逐个原始数据点，不自动加 p 值星号。", pmode: "qualitative" },
+      { id: "violin-distributions", tid: "violin", cat: "分布、效应与矩阵", title: "小提琴分布形态对比图", cols: "Group A, Group B, [Group C ...]（每列为该组原始观测值）", bound: "适合充足样本量下展示分布密度与中位数四分位，保留全部原始值。", pmode: "qualitative" },
+      { id: "medical-raincloud", tid: "raincloud", cat: "分布、效应与矩阵", title: "Raincloud 雨云原始分布图", cols: "Baseline, Comparator, Proposed ...（每列为该组逐样本原始观测）", bound: "半小提琴密度 + 箱线统计 + 抖动散点三位一体呈现组间真实分布。", pmode: "qualitative" },
+      { id: "raw-observations", tid: "raw_summary", cat: "分布、效应与矩阵", title: "原始观测点与中位数汇总图", cols: "Reference, Treatment A, Treatment B ...（每列为原始观测）", bound: "小样本实验首选：直接展示每个真实观测点与集中趋势，不靠柱高掩盖离散度。", pmode: "qualitative" },
+      { id: "histogram-frozen-bins", tid: "histogram", cat: "分布、效应与矩阵", title: "单变量固定分箱频数直方图", cols: "Observed value（单列连续观测值）", bound: "使用确定性可复现分箱规则统计频数，不剔除尾部真实观测。", pmode: "accent" },
+      { id: "forest-intervals", tid: "forest", cat: "分布、效应与矩阵", title: "效应量与置信区间森林图", cols: "Label, Estimate, CI Low, CI High, [Reference]", bound: "绘制上游已算好的点估计与上下置信限及无效参考线（如 OR=1 或 Δ=0），不现场跑回归。", pmode: "semantic" },
+      { id: "heatmap-dense-30x30", tid: "heatmap", cat: "分布、效应与矩阵", title: "分类矩阵与高密度热力图", cols: "首列行标签 (Dataset/Row), 后续多列数值矩阵", bound: "支持常规矩阵到 30×30 高密度自适应排版与独立色标；保留全部源值与原行列顺序，不插值、不自动层次聚类。", pmode: "semantic" },
+
+      { id: "medical-roc", tid: "diagnostic_curve", cat: "医学与机器学习", title: "ROC / PR 诊断评估曲线", cols: "FPR (或 Recall), Model A TPR (或 Precision), [Model B ...]", bound: "使用上游预计算好的假阳性率/真阳性率或召回率/精确率坐标点，不从原始标签现场训练分类器。", pmode: "semantic" },
+      { id: "medical-calibration", tid: "calibration_curve", cat: "医学与机器学习", title: "预测模型校准曲线（Calibration）", cols: "Predicted probability, Observed fraction, Bin count", bound: "展示预测概率分箱均值、实际发生率与理想对角参考线及分箱样本权重。", pmode: "semantic" },
+      { id: "medical-decision", tid: "decision_curve", cat: "医学与机器学习", title: "临床决策曲线分析（DCA）", cols: "Threshold, Model A, [Model B ...], Treat all, Treat none", bound: "绘制上游已计算的阈值概率与净获益曲线及全部干预/不干预基线。", pmode: "semantic" },
+      { id: "medical-confusion", tid: "confusion_matrix", cat: "医学与机器学习", title: "分类混淆矩阵（Confusion Matrix）", cols: "Actual class（首列真实类别）, 各预测类别计数或比例列", bound: "保留完整交叉计数与语义色阶及格内数值反读。", pmode: "semantic" },
+      { id: "medical-agreement", tid: "bland_altman", cat: "医学与机器学习", title: "Bland–Altman 方法一致性图", cols: "Mean, Difference, Bias, Lower LoA, Upper LoA", bound: "绘制配对均值–差值散点及上游给定的平均偏倚 Bias 与一致性界限 LoA。", pmode: "semantic" },
+      { id: "medical-longitudinal", tid: "paired_trajectory", cat: "医学与机器学习", title: "配对纵向随访轨迹图", cols: "Visit（访视/时间点）, Subject 01, Subject 02, ...", bound: "保留个体跨访视配对连线轨迹，清晰呈现个体内变化方向。", pmode: "qualitative" },
+      { id: "medical-shap", tid: "shap_summary", cat: "医学与机器学习", title: "预计算复合 SHAP 特征贡献图", cols: "Feature, SHAP value, Feature value, Sample ID, [Mean |SHAP|]", bound: "仅接受外部模型预计算的逐样本 SHAP 表；绘图层绝不训练模型或自行推算 SHAP。", pmode: "semantic" },
+      { id: "shap-dashboard-blue-red", tid: "shap_dashboard", cat: "医学与机器学习", title: "SHAP 重要性 + 双层分组环图 + 蜂群分栏", cols: "Feature, SHAP value, Feature value, Feature Group, Sample ID, [Feature Order]", bound: "需显式提供 Feature Group；可选蓝白酒红 (dashboard_blue_red)、紫绿黄 (dashboard_viridis) 或红黄蓝 (dashboard_red_blue) 三种专用色阶。", pmode: "semantic" },
+
+      { id: "flim-phasor", tid: "flim_phasor", cat: "荧光、EEG 与研究信号", title: "FLIM 荧光寿命 G–S 相量图", cols: "G, S, [Group]", bound: "锁定 G/S 等物理比例并叠加通用数学参考半圆（需确认）；保留半圆外所有点，不反推寿命或解混。", pmode: "semantic" },
+      { id: "signal-stack", tid: "signal_stack", cat: "荧光、EEG 与研究信号", title: "多通道脑电 / 荧光轨迹与共同幅度尺", cols: "Time (带单位), Channel, Amplitude (带单位)", bound: "保留通道文本标识（含前导零）与原顺序，使用经确认的加法显示偏移与外置共同单位标尺，不滤波、不重对齐。", pmode: "semantic" },
+      { id: "time-frequency", tid: "time_frequency", cat: "荧光、EEG 与研究信号", title: "时间–频率物理数值矩阵", cols: "Time (带单位), Frequency (带单位), Value/Power (带单位)", bound: "要求完整均匀时间×频率物理网格；采用连续物理坐标轴而非分类热力图，不做 FFT/STFT/小波或 dB 换算。", pmode: "semantic" },
+      { id: "event-raster", tid: "event_raster", cat: "荧光、EEG 与研究信号", title: "试次事件栅格图（Event Raster）", cols: "Time (带单位), Trial, Condition", bound: "空白 Time 行代表无事件空试次清单（不可当成 0 时刻事件），完整保留空试次泳道与零事件条件图例，不算 PSTH。", pmode: "qualitative" }
+    ];
+
+    const CATEGORIES = ["全部 (45)", "材料与光谱", "电化学与三维", "通用统计与组成", "分布、效应与矩阵", "医学与机器学习", "荧光、EEG 与研究信号"];
+
+    let activeCategory = CATEGORIES[0];
+    let searchQuery = "";
+    let selectedRoute = ROUTES[0];
+    let selectedPalette = "";
+    let customNote = "";
+
+    function imgSrc(id) {
+      if (INLINE_GALLERY && INLINE_GALLERY[id]) return INLINE_GALLERY[id];
+      return "/gallery/" + id + ".png";
+    }
+
+    function buildPrompt(route) {
+      const lines = [
+        "请用 AgyPlot（EditaPlot Antigravity 版）按已验证的 `" + route.tid + "`（" + route.title + "）路线处理我的数据文件：",
+        "1. 不要修改原始数据文件；先只读检查各列并用中文向我确认列角色映射、一句话科学目的、图形元素清单与不会自动执行的计算。",
+        "2. 预期模板标识：`--template-id " + route.tid + "`。"
+      ];
+      if (selectedPalette) {
+        lines.push("3. 期望科研配色：`--palette-id " + selectedPalette + "`（若与当前数据类别数或语义约束冲突，请先说明原因并给出兼容建议）。");
+      } else {
+        lines.push("3. 配色方案：保持该模板默认科研配色（或向我推荐最多 2 组兼容配色）。");
+      }
+      if (customNote.trim()) {
+        lines.push("4. 补充说明与细节要求：" + customNote.trim());
+      }
+      lines.push("等我确认科学目的和元素清单后，再运行真实 origin-smoke 与正式 render，在源数据旁导出可编辑 result.opju、PNG、PDF、TIF 并完成对象反读核验。");
+      return lines.join("\n");
+    }
+
+    function renderTabs() {
+      const wrap = document.getElementById("categoryTabs");
+      wrap.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat.startsWith("全部") ? ROUTES.length : ROUTES.filter(r => r.cat === cat).length;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn" + (activeCategory === cat ? " active" : "");
+        btn.textContent = cat.startsWith("全部") ? cat : (cat + " (" + count + ")");
+        btn.onclick = () => {
+          activeCategory = cat;
+          renderTabs();
+          renderGrid();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function filteredRoutes() {
+      const q = searchQuery.trim().toLowerCase();
+      return ROUTES.filter(r => {
+        const catOk = activeCategory.startsWith("全部") || r.cat === activeCategory;
+        if (!catOk) return false;
+        if (!q) return true;
+        const hay = (r.title + " " + r.tid + " " + r.cat + " " + r.cols + " " + r.bound).toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("chartGrid");
+      const items = filteredRoutes();
+      grid.innerHTML = "";
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "没有匹配的绘图路线。注：生存曲线（Kaplan-Meier）、三元相图、断轴图、3D 曲面/等高线等 17 种图暂未内置路线。";
+        grid.appendChild(empty);
+        return;
+      }
+      items.forEach(route => {
+        const card = document.createElement("article");
+        card.className = "card" + (selectedRoute && selectedRoute.id === route.id ? " selected" : "");
+        card.onclick = () => {
+          selectedRoute = route;
+          selectedPalette = "";
+          renderGrid();
+          renderInspector();
+        };
+        card.innerHTML =
+          '<div class="thumb-box"><img loading="lazy" src="' + imgSrc(route.id) + '" alt="' + route.title + '"></div>' +
+          '<div class="card-body">' +
+            '<span class="card-badge">' + route.cat + ' · ' + route.tid + '</span>' +
+            '<div class="card-title">' + route.title + '</div>' +
+            '<div class="card-sub">所需列：' + route.cols + '</div>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_err) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (_e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+    }
+
+    function pingLocalServer(promptText) {
+      const encoded = encodeURIComponent(promptText);
+      const portsToTry = [];
+      if (window.location.protocol.startsWith("http") && window.location.port) {
+        portsToTry.push(Number(window.location.port));
+      }
+      PORTS.forEach(p => { if (!portsToTry.includes(p)) portsToTry.push(p); });
+
+      return new Promise(resolve => {
+        let settled = false;
+        let pending = portsToTry.length;
+        portsToTry.forEach(port => {
+          const img = new Image();
+          img.onload = () => {
+            if (!settled) { settled = true; resolve(true); }
+          };
+          img.onerror = () => {
+            pending -= 1;
+            if (pending <= 0 && !settled) { settled = true; resolve(false); }
+          };
+          img.src = "http://127.0.0.1:" + port + "/pick?d=" + encoded + "&_t=" + Date.now();
+        });
+        setTimeout(() => {
+          if (!settled) { settled = true; resolve(false); }
+        }, 1500);
+      });
+    }
+
+    function renderInspector() {
+      const panel = document.getElementById("inspectorPanel");
+      const r = selectedRoute;
+      if (!r) return;
+      const paletteOptions = PALETTES[r.pmode] || PALETTES.semantic;
+      const optionsHtml = paletteOptions.map(opt =>
+        '<option value="' + opt.id + '"' + (opt.id === selectedPalette ? " selected" : "") + '>' + opt.label + '</option>'
+      ).join("");
+
+      panel.innerHTML =
+        '<div>' +
+          '<span class="card-badge">' + r.cat + ' · template_id: ' + r.tid + '</span>' +
+          '<h2 style="font-size:16px;margin-top:6px;">' + r.title + '</h2>' +
+        '</div>' +
+        '<div class="preview-large"><img src="' + imgSrc(r.id) + '" alt="' + r.title + '"></div>' +
+        '<div>' +
+          '<div class="sec-label">你的表格需要哪些列</div>' +
+          '<div class="code-pill">' + r.cols + '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="sec-label">科学契约与边界（不自动替你算的部分）</div>' +
+          '<div class="boundary-box">' + r.bound + '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="sec-label">科研配色方案</div>' +
+          '<select id="paletteSelect"' + (r.pmode === "semantic" ? " disabled" : "") + '>' + optionsHtml + '</select>' +
+        '</div>' +
+        '<div>' +
+          '<div class="sec-label">补充说明（可选：单位、SD/SEM 口径、数据路径等）</div>' +
+          '<textarea id="noteInput" placeholder="例如：横轴单位为 eV，误差列是 SD，完成后保留 Origin 可编辑窗口…"></textarea>' +
+        '</div>' +
+        '<div>' +
+          '<div class="sec-label">生成的 Antigravity 绘图指令</div>' +
+          '<div id="promptPreview" class="prompt-box"></div>' +
+        '</div>' +
+        '<div class="btn-row">' +
+          '<button id="sendBtn" type="button" class="btn-primary">发送给 Antigravity</button>' +
+          '<button id="copyBtn" type="button" class="btn-secondary">复制提示词</button>' +
+        '</div>' +
+        '<div id="statusMsg" class="status-msg"></div>';
+
+      const noteEl = document.getElementById("noteInput");
+      noteEl.value = customNote;
+      const promptEl = document.getElementById("promptPreview");
+      promptEl.textContent = buildPrompt(r);
+
+      document.getElementById("paletteSelect").onchange = e => {
+        selectedPalette = e.target.value;
+        promptEl.textContent = buildPrompt(r);
+      };
+      noteEl.oninput = e => {
+        customNote = e.target.value;
+        promptEl.textContent = buildPrompt(r);
+      };
+
+      const statusEl = document.getElementById("statusMsg");
+      document.getElementById("copyBtn").onclick = async () => {
+        const text = buildPrompt(r);
+        const copied = await copyText(text);
+        statusEl.textContent = copied
+          ? "已复制到剪贴板！请直接粘贴到 Antigravity 对话框并附上数据文件。"
+          : "浏览器限制了自动复制，请手动全选上方指令框复制。";
+      };
+
+      document.getElementById("sendBtn").onclick = async () => {
+        const text = buildPrompt(r);
+        const copied = await copyText(text);
+        statusEl.textContent = "已写入剪贴板，正在尝试回传给本地选择器服务…";
+        const delivered = await pingLocalServer(text);
+        if (delivered) {
+          statusEl.textContent = "已成功回传给 Antigravity！（同时已保存在剪贴板）";
+        } else {
+          statusEl.textContent = copied
+            ? "当前为侧栏离线/Artifact 模式：指令已复制到剪贴板，请直接粘贴回 Antigravity 对话框！"
+            : "未能连接回传端口，请手动复制上方指令框内容粘贴回对话框。";
+        }
+      };
+    }
+
+    document.getElementById("searchInput").addEventListener("input", e => {
+      searchQuery = e.target.value;
+      renderGrid();
+    });
+
+    renderTabs();
+    renderGrid();
+    renderInspector();
+  </script>
+</body>
+</html>
